@@ -19,6 +19,24 @@ def run(cmd:list[str]) -> tuple[int,str,str]:
     out, err = p.communicate()
     return p.returncode, out.strip(), err.strip()
 
+def iptables_rule_present(chain:str, rule:list[str], table:str|None=None)->bool:
+    cmd = ["iptables"]
+    if table:
+        cmd += ["-t", table]
+    cmd += ["-C", chain, *rule]
+    code, _, _ = run(cmd)
+    return code == 0
+
+def iptables_delete_rule(chain:str, rule:list[str], table:str|None=None)->bool:
+    if iptables_rule_present(chain, rule, table):
+        cmd = ["iptables"]
+        if table:
+            cmd += ["-t", table]
+        cmd += ["-D", chain, *rule]
+        run(cmd)
+        return True
+    return False
+
 def read_hostapd()->dict:
     data = {"ssid":"", "psk":""}
     try:
@@ -170,16 +188,14 @@ def toggle_passthrough():
         run(["netfilter-persistent","save"])
         flash("Internet passthrough enabled on "+APP_IF_WAN, "ok")
     else:
-        code,out,err = run(["iptables","-S"])
-        for line in out.splitlines():
-            if f"-A FORWARD -i {APP_IF_WIFI} -o {APP_IF_WAN} -j ACCEPT" in line:
-                run(["iptables","-D","FORWARD","-i",APP_IF_WIFI,"-o",APP_IF_WAN,"-j","ACCEPT"])
-            if f"-A FORWARD -i {APP_IF_WAN} -o {APP_IF_WIFI} -m state --state ESTABLISHED,RELATED -j ACCEPT" in line:
-                run(["iptables","-D","FORWARD","-i",APP_IF_WAN,"-o",APP_IF_WIFI,"-m","state","--state","ESTABLISHED,RELATED","-j","ACCEPT"])
-        code,out,err = run(["iptables","-t","nat","-S"])
-        for line in out.splitlines():
-            if f"-A POSTROUTING -o {APP_IF_WAN} -j MASQUERADE" in line:
-                run(["iptables","-t","nat","-D","POSTROUTING","-o",APP_IF_WAN,"-j","MASQUERADE"])
+        forward_rule = ["-i", APP_IF_WIFI, "-o", APP_IF_WAN, "-j", "ACCEPT"]
+        iptables_delete_rule("FORWARD", forward_rule)
+        state_rule = ["-i", APP_IF_WAN, "-o", APP_IF_WIFI, "-m", "state", "--state", "ESTABLISHED,RELATED", "-j", "ACCEPT"]
+        if not iptables_delete_rule("FORWARD", state_rule):
+            conntrack_rule = ["-i", APP_IF_WAN, "-o", APP_IF_WIFI, "-m", "conntrack", "--ctstate", "ESTABLISHED,RELATED", "-j", "ACCEPT"]
+            iptables_delete_rule("FORWARD", conntrack_rule)
+        masq_rule = ["-o", APP_IF_WAN, "-j", "MASQUERADE"]
+        iptables_delete_rule("POSTROUTING", masq_rule, table="nat")
         run(["sysctl","-w","net.ipv4.ip_forward=0"])
         run(["netfilter-persistent","save"])
         flash("Internet passthrough disabled.", "ok")
