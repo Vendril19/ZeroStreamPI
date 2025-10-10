@@ -1,0 +1,15 @@
+[Unit]
+Description=Zerostream First Boot Installer
+Wants=network-online.target
+After=network-online.target
+ConditionPathIsExecutable=/usr/local/src/zerostream/install.sh
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/zerostream/firstboot.env
+ExecStart=/usr/local/sbin/zerostream-firstboot-install.sh
+StandardOutput=journal+console
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target
