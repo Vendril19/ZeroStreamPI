@@ -20,8 +20,11 @@ copy web/app.py web/app.py
 copy web/redirect.py web/redirect.py
 copy web/templates/index.html web/templates/index.html
 copy web/templates/status.html web/templates/status.html
+copy scripts/stage_firstboot_install.sh scripts/stage_firstboot_install.sh
+copy scripts/zerostream-firstboot-install.sh scripts/zerostream-firstboot-install.sh
 copy systemd/zerostream-web.service systemd/zerostream-web.service
 copy systemd/zerostream-redirect.service systemd/zerostream-redirect.service
+copy systemd/zerostream-firstboot.service systemd/zerostream-firstboot.service
 
 ( cd "${TMP}" && zip -r "${ZIP}" "${PKG}" >/dev/null )
 mv "${ZIP}" "${OUTDIR}/"

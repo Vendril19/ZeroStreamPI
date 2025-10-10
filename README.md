@@ -34,5 +34,23 @@ Re-run installer (idempotent):
 curl -fsSL https://raw.githubusercontent.com/Vendril19/ZeroStreamPI/main/install.sh | sudo bash
 ```
 
+## Pre-stage for First Boot Installation
+To have Zerostream install itself automatically on the very first boot of a
+fresh Raspberry Pi OS image:
+
+1. Flash Raspberry Pi OS Bookworm Lite to an SD card.
+2. Mount the root partition of the SD card on your workstation (for example
+   at `/mnt/pi-root`).
+3. From this repository, run:
+   ```bash
+   sudo ./scripts/stage_firstboot_install.sh /mnt/pi-root \
+        ZS_SSID="MyAP" ZS_PSK="SuperSecret"
+   ```
+   (Optional `VAR=value` pairs override the installer defaults; leave them
+   out to use the built-in values.)
+4. Unmount the card and boot the Pi. On first boot the systemd unit
+   `zerostream-firstboot.service` will run `install.sh`, apply any overrides,
+   and then disable itself once the installation succeeds.
+
 ## Release ZIPs
 When you push a tag like `v1.0.0`, GitHub Actions builds and publishes `zerostream-1.0.0.zip` to the Release automatically.
