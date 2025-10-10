@@ -10,7 +10,9 @@ err(){ echo "ERROR: $*" >&2; exit 1; }
 require_root(){ [ "$(id -u)" -eq 0 ] || err "Run as root (sudo)."; }
 require_root
 apt-get update -y
-apt-get install -y --no-install-recommends hostapd dnsmasq iptables-persistent rfkill haveged curl gnupg ca-certificates udev python3 python3-pip python3-venv openssl
+apt-get install -y --no-install-recommends \
+  hostapd dnsmasq iptables-persistent rfkill haveged curl gnupg \
+  ca-certificates udev python3 python3-pip python3-venv openssl
 if ! apt-cache policy jellyfin >/dev/null 2>&1; then
   mkdir -p /etc/apt/keyrings
   curl -fsSL https://repo.jellyfin.org/jellyfin_team.gpg | gpg --dearmor -o /etc/apt/keyrings/jellyfin.gpg
