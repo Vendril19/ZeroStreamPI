@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zerostream Status</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,sans-serif;margin:16px;max-width:800px}
+  a.btn{display:inline-block;text-decoration:none;padding:8px 12px;border:1px solid #ccc;border-radius:6px;background:#f6f6f6}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{border:1px solid #ddd;border-radius:8px;padding:14px}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #ccc;font-size:.8rem}
+  .on{background:#eaffea;border-color:#8ad18a}.off{background:#ffefef;border-color:#e2a3a3}
+  code{background:#f6f6f6;padding:2px 4px;border-radius:4px}
+  small{color:#666}
+</style></head><body>
+<header style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+  <div><strong>Status</strong></div>
+  <div>
+    <a class="btn" href="/">Back</a>
+    <a class="btn" href="https://{{ ap_ip }}:8096" target="_blank">Jellyfin</a>
+    <a class="btn" href="/api/status" target="_blank">API JSON</a>
+  </div>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h3>System</h3>
+    <div>Uptime: {{ '%.0f'|format(uptime_seconds) }}s</div>
+    <div>CPU Temp: {% if cpu_temp_c is not none %}{{ '%.1f'|format(cpu_temp_c) }}°C{% else %}<em>n/a</em>{% endif %}</div>
+    <div>Disk: used {{ (disk.used/1024/1024/1024)|round(1) }} GiB / {{ (disk.total/1024/1024/1024)|round(1) }} GiB</div>
+  </div>
+  <div class="card">
+    <h3>Services</h3>
+    <div>Hostapd: {% if ap_active %}<span class="pill on">active</span>{% else %}<span class="pill off">down</span>{% endif %}</div>
+    <div>Dnsmasq: {% if dns_active %}<span class="pill on">active</span>{% else %}<span class="pill off">down</span>{% endif %}</div>
+    <div>Jellyfin: {% if jellyfin_active %}<span class="pill on">active</span>{% else %}<span class="pill off">down</span>{% endif %}</div>
+    <form method="post" action="/reboot" onsubmit="return confirm('Reboot now?');" style="margin-top:8px">
+      <input type="hidden" name="token" value="{{ token }}"><button>Reboot</button>
+    </form>
+  </div>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <h3>Clients</h3>
+  {% if clients and clients|length>0 %}
+    <ul>
+      {% for c in clients %}
+        <li>
+          {% if c.ip %}<code>{{ c.ip }}</code> {% endif %}
+          {% if c.mac %}<code>{{ c.mac }}</code> {% endif %}
+          {% if c.name %}{{ c.name }}{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <em>No clients detected.</em>
+  {% endif %}
+  <small>Leases from dnsmasq; may be empty if no DHCP renew yet.</small>
+</div>
+</body></html>

@@ -1,0 +1,88 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Zerostream Control</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,'Helvetica Neue',Arial,sans-serif;margin:16px;max-width:800px}
+  header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .nav a{margin-right:8px}
+  .card{border:1px solid #ddd;border-radius:8px;padding:14px;margin-bottom:12px}
+  h2{margin:0 0 8px 0;font-size:1.1rem}
+  label{display:block;font-size:.9rem;margin:6px 0 2px}
+  input[type=text],input[type=password]{width:100%;padding:8px;border:1px solid #ccc;border-radius:6px}
+  .row{display:flex;gap:12px}.row>div{flex:1}
+  button{padding:8px 12px;border:1px solid #ccc;border-radius:6px;background:#f6f6f6;cursor:pointer}
+  .ok{color:#0a7a0a}.error{color:#b30000}
+  .pill{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid #ccc;font-size:.8rem}
+  .on{background:#eaffea;border-color:#8ad18a}.off{background:#ffefef;border-color:#e2a3a3}
+  a.btn{display:inline-block;text-decoration:none;padding:8px 12px;border:1px solid #ccc;border-radius:6px;background:#f6f6f6}
+  small{color:#666}
+</style></head><body>
+<header>
+  <div><strong>Zerostream</strong> • <small>UI: https://{{ ap_ip }}/</small></div>
+  <div class="nav">
+    <a class="btn" href="https://{{ ap_ip }}:8096" target="_blank">Launch Jellyfin</a>
+    <a class="btn" href="/status">Status</a>
+  </div>
+</header>
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}{% for cat,msg in messages %}<div class="{{cat}}">{{ msg }}</div>{% endfor %}{% endif %}
+{% endwith %}
+
+<div class="card">
+  <h2>Wi-Fi Access Point</h2>
+  <form method="post" action="/update-wifi">
+    <input type="hidden" name="token" value="{{ token }}">
+    <div class="row">
+      <div><label>SSID</label><input type="text" name="ssid" value="{{ ssid }}" maxlength="32" required></div>
+      <div><label>Password</label><input type="password" name="psk" value="{{ psk }}" minlength="8" maxlength="63" required></div>
+    </div>
+    <div style="margin-top:8px"><button type="submit">Save Wi-Fi</button> <small>Clients will need to reconnect.</small></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Hardened (Power-loss-safe) Mode</h2>
+  <div>Status: {% if hardened %}<span class="pill on">Enabled</span>{% else %}<span class="pill off">Disabled</span>{% endif %}</div>
+  <form method="post" action="/toggle-hardened" style="margin-top:8px">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if hardened %}<input type="hidden" name="enable" value="0"><button type="submit">Disable Hardened</button>
+    {% else %}<input type="hidden" name="enable" value="1"><button type="submit">Enable Hardened</button>{% endif %}
+    <small>Reboot required after changing.</small>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Internet Passthrough (via Ethernet)</h2>
+  <div>Status: {% if passthrough %}<span class="pill on">Enabled</span>{% else %}<span class="pill off">Disabled</span>{% endif %}</div>
+  <form method="post" action="/toggle-passthrough" style="margin-top:8px">
+    <input type="hidden" name="token" value="{{ token }}">
+    {% if passthrough %}<input type="hidden" name="enable" value="0"><button type="submit">Disable Passthrough</button>
+    {% else %}<input type="hidden" name="enable" value="1"><button type="submit">Enable Passthrough</button>{% endif %}
+    <small>Shares WAN on <code>eth0</code> with Wi-Fi clients.</small>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Media Path</h2>
+  <div>Current: <code>{{ media }}</code></div>
+  <form method="post" action="/set-media" style="margin-top:8px">
+    <input type="hidden" name="token" value="{{ token }}">
+    <label>New path (e.g., /media/usb1/Movies or /srv/media)</label>
+    <input type="text" name="path" placeholder="/path/to/media" required>
+    <div style="margin-top:8px"><button type="submit">Set Media Path</button> <small>Jellyfin will restart.</small></div>
+  </form>
+</div>
+
+<div class="card">
+  <h2>Power Controls</h2>
+  <form method="post" action="/reboot" onsubmit="return confirm('Reboot now?');" style="display:inline-block;margin-right:6px">
+    <input type="hidden" name="token" value="{{ token }}"><button type="submit">Reboot</button>
+  </form>
+  <form method="post" action="/shutdown" onsubmit="return confirm('Shut down now?');" style="display:inline-block">
+    <input type="hidden" name="token" value="{{ token }}"><button type="submit">Shutdown</button>
+  </form>
+  <small>Use these to avoid filesystem issues.</small>
+</div>
+
+<footer><small>&copy; Zerostream</small></footer>
+</body></html>

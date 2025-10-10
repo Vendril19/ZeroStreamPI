@@ -1,0 +1,17 @@
+[Unit]
+Description=Zerostream Tiny Web UI (HTTPS)
+After=network.target hostapd.service
+
+[Service]
+Type=simple
+User=root
+Group=root
+Environment=ZS_WIFI_IF=wlan0
+Environment=ZS_WAN_IF=eth0
+Environment=ZS_AP_IP=10.10.0.1
+WorkingDirectory=/opt/zerostream-web
+ExecStart=/opt/zerostream-web/venv/bin/python /opt/zerostream-web/app.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

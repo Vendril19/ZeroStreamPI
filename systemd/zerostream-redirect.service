@@ -1,0 +1,15 @@
+[Unit]
+Description=Zerostream HTTP->HTTPS Redirect (port 80)
+After=network.target
+
+[Service]
+Type=simple
+User=root
+Group=root
+Environment=ZS_AP_IP=10.10.0.1
+WorkingDirectory=/opt/zerostream-web
+ExecStart=/opt/zerostream-web/venv/bin/python /opt/zerostream-web/redirect.py
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target
