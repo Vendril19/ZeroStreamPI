@@ -12,7 +12,8 @@ require_root
 apt-get update -y
 apt-get install -y --no-install-recommends \
   hostapd dnsmasq iptables-persistent rfkill haveged curl gnupg \
-  ca-certificates udev python3 python3-pip python3-venv openssl
+  ca-certificates udev python3 python3-pip python3-venv openssl \
+  python3-pil python3-numpy python3-spidev python3-rpi.gpio
 if ! apt-cache policy jellyfin >/dev/null 2>&1; then
   mkdir -p /etc/apt/keyrings
   curl -fsSL https://repo.jellyfin.org/jellyfin_team.gpg | gpg --dearmor -o /etc/apt/keyrings/jellyfin.gpg
@@ -21,6 +22,7 @@ if ! apt-cache policy jellyfin >/dev/null 2>&1; then
   apt-get update -y
 fi
 apt-get install -y jellyfin
+pip3 install --no-input --break-system-packages waveshare-epd
 grep -q "^interface ${ZS_WIFI_IF}$" /etc/dhcpcd.conf || cat >>/etc/dhcpcd.conf <<EON
 interface ${ZS_WIFI_IF}
   static ip_address=${ZS_AP_IP}/24
@@ -90,6 +92,7 @@ ss -lnt sport = :53 | awk 'NR>1' | grep -q . || systemctl restart dnsmasq
 ss -lnt sport = :8096 | awk 'NR>1' | grep -q . || systemctl restart jellyfin
 EOR
 chmod +x /usr/local/bin/zerostream-check.sh
+install -m 755 scripts/zerostream_epaper.py /usr/local/bin/zerostream-epaper.py
 cat >/etc/systemd/system/zerostream-check.service <<'EOR'
 [Unit]
 Description=Zerostream boot sanity checks
@@ -179,8 +182,22 @@ Restart=on-failure
 [Install]
 WantedBy=multi-user.target
 EOR
-systemctl enable haveged hostapd dnsmasq jellyfin zerostream-check zerostream-web zerostream-redirect
-systemctl restart dnsmasq hostapd jellyfin zerostream-web zerostream-redirect
+cat >/etc/systemd/system/zerostream-epaper.service <<'EOR'
+[Unit]
+Description=Zerostream Waveshare 2.13in e-paper status display
+After=network.target hostapd.service jellyfin.service
+Wants=hostapd.service jellyfin.service
+[Service]
+Type=simple
+User=root
+Group=root
+ExecStart=/usr/bin/python3 /usr/local/bin/zerostream-epaper.py
+Restart=on-failure
+[Install]
+WantedBy=multi-user.target
+EOR
+systemctl enable haveged hostapd dnsmasq jellyfin zerostream-check zerostream-web zerostream-redirect zerostream-epaper
+systemctl restart dnsmasq hostapd jellyfin zerostream-web zerostream-redirect zerostream-epaper
 echo "Zerostream ready:
   Wi-Fi: ${ZS_SSID} / ${ZS_PSK}
   UI: https://${ZS_AP_IP}/ (accept self-signed)
